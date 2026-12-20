@@ -1,5 +1,5 @@
 // SST / 산본어머니 PWA Offline Service Worker
-const CACHE_NAME = 'sst-sanbon-pwa-v1';
+const CACHE_NAME = 'sst-sanbon-pwa-v4';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -857,13 +857,55 @@
       overflow: hidden;
       margin-bottom: 14px;
       box-shadow: var(--shadow-sm);
+      scroll-margin-top: 132px;
+      transition: background-color 0.22s ease, border-color 0.22s ease, opacity 0.22s ease, filter 0.22s ease;
     }
     .round-card.status-active {
       border-color: var(--court-btn);
       box-shadow: 0 4px 16px rgba(21, 128, 61, 0.14);
     }
     .round-card.status-done {
-      opacity: 0.84;
+      background: #E5E7EB;
+      border-color: #CBD5E1;
+      box-shadow: none;
+      filter: grayscale(100%);
+      opacity: 0.72;
+    }
+    .round-card.status-done .round-header {
+      background: #CBD5E1;
+      border-bottom-color: #94A3B8;
+    }
+    .round-card.status-done .round-title {
+      color: #475569;
+      text-decoration: line-through;
+    }
+    .round-card.status-done .courts-grid {
+      background: #E5E7EB;
+    }
+    .round-card.status-done .court-card {
+      background: #F1F5F9;
+      border-color: #CBD5E1;
+    }
+    .round-card.status-done .court-name {
+      background: #CBD5E1;
+      color: #475569;
+    }
+    .round-card.status-done .vs-badge {
+      background: #CBD5E1;
+      color: #475569;
+    }
+    .round-card.status-done .slot-btn,
+    .round-card.status-done .rest-chip {
+      background: #E2E8F0;
+      border-color: #CBD5E1;
+      color: #64748B;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .round-card.status-done .rest-bar {
+      background: #DDE2E8;
+      border-top-color: #CBD5E1;
+      color: #64748B;
     }
 
     .round-header {
@@ -909,8 +951,9 @@
       border-color: #FDE68A;
     }
     .rs-done {
-      background: #E5E7EB;
-      color: #374151;
+      background: #475569;
+      color: #FFFFFF;
+      border-color: #334155;
     }
     .rs-wait {
       background: #F3F4F6;
@@ -1429,10 +1472,25 @@
       border-radius: 16px;
       padding: 14px;
       margin-bottom: 14px;
+      transition: all 0.22s ease;
     }
     .sb-round.active {
       border-color: #4ADE80;
       box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.24);
+    }
+    .sb-round.done {
+      background: #1E293B;
+      border-color: #475569;
+      filter: grayscale(100%);
+      opacity: 0.56;
+    }
+    .sb-round.done .sb-court {
+      background: #334155;
+      border-color: #475569;
+    }
+    .sb-round.done .sb-slot {
+      pointer-events: none;
+      opacity: 0.7;
     }
     .sb-courts {
       display: grid;
@@ -1771,8 +1829,8 @@
           </div>
 
           <div class="view-bar" id="round-page-bar">
-            <button id="btn-focus-2r" class="btn btn-sm btn-outline active-mode" onclick="setRoundViewMode('focus')">⚡ 진행·다음 2R 집중보기</button>
-            <button id="btn-show-all" class="btn btn-sm btn-outline" onclick="setRoundViewMode('all')"><span>📋 전체 모두 펼치기 (<span id="total-rounds-label">4</span>R)</span></button>
+            <button id="btn-show-all" class="btn btn-sm btn-outline active-mode" onclick="setRoundViewMode('all')"><span>📋 전체 모두 펼치기 (<span id="total-rounds-label">4</span>R)</span></button>
+            <button id="btn-focus-2r" class="btn btn-sm btn-outline" onclick="setRoundViewMode('focus')">⚡ 진행·다음 2R 집중보기</button>
             <button id="btn-inline-edit" class="btn btn-sm btn-outline" onclick="toggleInlineEditMode()">✏️ 이름 직접수정</button>
           </div>
 
@@ -2184,12 +2242,12 @@
       lateEarly: {},       // { [id]: { start: 1, end: 99 } }
       schedule: null,      // { mode, isBlueWhite, blueIds, whiteIds, rounds: [...] }
       archives: [],
-      settings: { courts: 2, rounds: 4, mode: 'tier' },
+      settings: { courts: 2, rounds: 4, mode: 'tier', roundViewMode: 'all' },
       memberSort: 'name',
-      roundViewMode: 'focus',
+      roundViewMode: 'all',
       inlineEditMode: false,
       scoreboardSize: 'normal',
-      scoreboardViewMode: 'focus',
+      scoreboardViewMode: 'all',
       swapPick: null,      // { roundIdx, type: 'court'|'rest', courtIdx?, teamIdx?, slotIdx?, restIdx? }
       undoStack: [],
       bwBlueIds: [],
@@ -2394,6 +2452,7 @@
         if (s) state.settings = { ...state.settings, ...s };
       } catch {}
 
+      state.roundViewMode = state.settings.roundViewMode || 'all';
       document.getElementById('court-count').value = String(state.settings.courts || 2);
       document.getElementById('round-count').value = String(state.settings.rounds || 4);
       const modeRadio = document.querySelector(`input[name="matchMode"][value="${state.settings.mode || 'tier'}"]`);
@@ -3251,7 +3310,7 @@
           : `<span style="color:var(--text-muted);">전원 출전</span>`;
 
         return `
-          <div class="round-card status-${r.status}">
+          <div id="round-card-${rIdx}" class="round-card status-${r.status}">
             <div class="round-header">
               <div class="round-title-group">
                 <span class="round-title">제 ${r.roundNumber} 라운드</span>
@@ -3276,7 +3335,7 @@
     function getRoundStatusMeta(status) {
       if (status === 'active') return { cls: 'rs-active', label: '🟢 진행중 (종료하기)' };
       if (status === 'next') return { cls: 'rs-next', label: '⏳ 다음 차례' };
-      if (status === 'done') return { cls: 'rs-done', label: '✅ 종료됨' };
+      if (status === 'done') return { cls: 'rs-done', label: '✅ 종료됨 (다시 열기)' };
       return { cls: 'rs-wait', label: '▶ 시작 / 대기' };
     }
 
@@ -3297,32 +3356,69 @@
       `;
     }
 
+    function scrollToRoundCard(rIdx) {
+      if (rIdx == null || rIdx < 0) return;
+      requestAnimationFrame(() => {
+        // Scroll inside fullscreen scoreboard if open
+        const sbOverlay = document.getElementById('scoreboard-overlay');
+        if (sbOverlay && sbOverlay.classList.contains('open')) {
+          const sbCard = document.getElementById(`sb-round-card-${rIdx}`);
+          const sbBody = document.getElementById('sb-body');
+          if (sbCard && sbBody) {
+            const top = sbCard.offsetTop - sbBody.offsetTop - 12;
+            sbBody.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+          }
+          return;
+        }
+        // Unified smooth scroll for both PC and Mobile below sticky header
+        const card = document.getElementById(`round-card-${rIdx}`);
+        if (!card) return;
+        const header = document.querySelector('.app-header');
+        const headerH = header ? header.getBoundingClientRect().height : 110;
+        const targetY = Math.max(0, card.getBoundingClientRect().top + window.scrollY - headerH - 12);
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+      });
+    }
+
     function cycleRoundStatus(rIdx) {
       if (!state.schedule) return;
       const rounds = state.schedule.rounds;
       const cur = rounds[rIdx];
+      let scrollTargetIdx = -1;
+
       if (cur.status === 'active') {
         cur.status = 'done';
-        if (rIdx + 1 < rounds.length && rounds[rIdx + 1].status !== 'done') {
-          rounds[rIdx + 1].status = 'active';
-          if (rIdx + 2 < rounds.length && rounds[rIdx + 2].status === 'wait') {
-            rounds[rIdx + 2].status = 'next';
-          }
+        if (state.swapPick && state.swapPick.roundIdx === rIdx) {
+          state.swapPick = null;
+        }
+        const nextIdx = rounds.findIndex((r, idx) => idx > rIdx && r.status !== 'done');
+        if (nextIdx >= 0) {
+          rounds[nextIdx].status = 'active';
+          const afterIdx = rounds.findIndex((r, idx) => idx > nextIdx && r.status === 'wait');
+          if (afterIdx >= 0) rounds[afterIdx].status = 'next';
+          scrollTargetIdx = nextIdx;
+          showToast(`✅ 제 ${cur.roundNumber} 라운드 종료 · 제 ${rounds[nextIdx].roundNumber} 라운드 시작!`);
+        } else {
+          showToast(`✅ 제 ${cur.roundNumber} 라운드가 종료되었습니다.`);
         }
       } else if (cur.status === 'done') {
         cur.status = 'wait';
+        showToast(`🔓 제 ${cur.roundNumber} 라운드를 다시 열었습니다.`);
       } else {
         rounds.forEach((r, idx) => {
           if (r.status === 'active') r.status = idx < rIdx ? 'done' : 'wait';
           if (r.status === 'next') r.status = 'wait';
         });
         cur.status = 'active';
-        if (rIdx + 1 < rounds.length && rounds[rIdx + 1].status !== 'done') {
-          rounds[rIdx + 1].status = 'next';
-        }
+        const nextIdx = rounds.findIndex((r, idx) => idx > rIdx && r.status !== 'done');
+        if (nextIdx >= 0) rounds[nextIdx].status = 'next';
+        scrollTargetIdx = rIdx;
       }
       saveState();
       renderScheduleSection();
+      if (scrollTargetIdx >= 0) {
+        scrollToRoundCard(scrollTargetIdx);
+      }
     }
 
     function toggleRoundLock(rIdx) {
@@ -3334,6 +3430,8 @@
 
     function setRoundViewMode(mode) {
       state.roundViewMode = mode;
+      state.settings.roundViewMode = mode;
+      saveState();
       renderScheduleSection();
     }
 
@@ -3368,6 +3466,9 @@
     }
 
     function onPlayerSlotClick(roundIdx, type, courtIdx, teamIdx, slotOrRestIdx) {
+      if (state.schedule && state.schedule.rounds[roundIdx]?.status === 'done') {
+        return;
+      }
       const pick = type === 'rest'
         ? { roundIdx, type: 'rest', restIdx: slotOrRestIdx }
         : { roundIdx, type: 'court', courtIdx, teamIdx, slotIdx: slotOrRestIdx };
@@ -3630,9 +3731,9 @@
           : r.status === 'next' ? '⏳ 다음 차례 (터치시 시작)'
           : r.status === 'done' ? '✅ 종료됨' : '▶ 대기 (터치시 시작)';
         return `
-          <div class="sb-round ${r.status === 'active' ? 'active' : ''}">
+          <div id="sb-round-card-${rIdx}" class="sb-round ${r.status === 'active' ? 'active' : (r.status === 'done' ? 'done' : '')}">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div style="font-size:1.12em; font-weight:900; color:#BEF264;">제 ${r.roundNumber} 라운드</div>
+              <div style="font-size:1.12em; font-weight:900; color:${r.status === 'done' ? '#94A3B8' : '#BEF264'}; ${r.status === 'done' ? 'text-decoration:line-through;' : ''}">제 ${r.roundNumber} 라운드</div>
               <button class="sb-btn ${r.status === 'active' ? 'active' : ''}" onclick="cycleRoundStatus(${rIdx})">${statusLabel}</button>
             </div>
             <div class="sb-courts">
