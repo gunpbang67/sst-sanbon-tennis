@@ -1,5 +1,5 @@
 // SST / 산본어머니 PWA Offline Service Worker
-const CACHE_NAME = 'sst-sanbon-pwa-v4';
+const CACHE_NAME = 'sst-sanbon-pwa-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -33,7 +33,6 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Same-origin requests: Stale-While-Revalidate (instant offline & flaky-court support)
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
@@ -68,7 +67,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // External fonts (optional runtime cache, graceful offline fallback)
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {

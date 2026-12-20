@@ -163,16 +163,6 @@
       gap: 6px;
       white-space: nowrap;
     }
-    .brand-badge {
-      font-size: 0.65rem;
-      font-weight: 800;
-      background: rgba(190, 242, 100, 0.2);
-      color: var(--court-lime);
-      border: 1px solid rgba(190, 242, 100, 0.45);
-      padding: 1px 6px;
-      border-radius: 999px;
-      letter-spacing: 0.04em;
-    }
     .brand-sub {
       margin: 2px 0 0;
       font-size: 0.72rem;
@@ -408,14 +398,6 @@
     }
     .btn-kakao:hover {
       background: #FADA0A;
-    }
-
-    .btn-dark {
-      background: #111827;
-      color: #FFFFFF;
-    }
-    .btn-dark:hover {
-      background: #1F2937;
     }
 
     /* Toolbar Row */
@@ -906,6 +888,26 @@
       background: #DDE2E8;
       border-top-color: #CBD5E1;
       color: #64748B;
+    }
+
+    .all-done-card {
+      text-align: center;
+      padding: 28px 16px;
+      border-radius: 14px;
+      background: var(--court-soft);
+      border: 1.5px dashed var(--court-border);
+      margin-bottom: 14px;
+    }
+    .all-done-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--court);
+      margin-bottom: 6px;
+    }
+    .all-done-sub {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      margin-bottom: 14px;
     }
 
     .round-header {
@@ -1644,9 +1646,7 @@
           <img id="header-logo-img" src="./icon-192.png" alt="SST / 산본어머니 로고" />
         </div>
         <div class="brand-text">
-          <h1 class="brand-title">
-            SST / 산본어머니
-          </h1>
+          <h1 class="brand-title">SST / 산본어머니</h1>
           <p class="brand-sub">경기이사 전용 · 스마트 전광판 · 늦참/조퇴 지원</p>
         </div>
       </div>
@@ -1829,8 +1829,8 @@
           </div>
 
           <div class="view-bar" id="round-page-bar">
-            <button id="btn-show-all" class="btn btn-sm btn-outline active-mode" onclick="setRoundViewMode('all')"><span>📋 전체 모두 펼치기 (<span id="total-rounds-label">4</span>R)</span></button>
-            <button id="btn-focus-2r" class="btn btn-sm btn-outline" onclick="setRoundViewMode('focus')">⚡ 진행·다음 2R 집중보기</button>
+            <button id="btn-focus-2r" class="btn btn-sm btn-outline active-mode" onclick="setRoundViewMode('focus')">⚡ 진행·다음 2R 집중보기</button>
+            <button id="btn-show-all" class="btn btn-sm btn-outline" onclick="setRoundViewMode('all')"><span>📋 전체 모두 펼치기 (<span id="total-rounds-label">4</span>R)</span></button>
             <button id="btn-inline-edit" class="btn btn-sm btn-outline" onclick="toggleInlineEditMode()">✏️ 이름 직접수정</button>
           </div>
 
@@ -2211,7 +2211,7 @@
 
   <script>
     // =========================================================================
-    // SST 테니스 경기이사 전용 대진표 — Single-File Local-First App
+    // SST / 산본어머니 경기이사 전용 대진표 — Offline-First PWA
     // =========================================================================
 
     const STORAGE_KEYS = {
@@ -2237,18 +2237,18 @@
 
     let state = {
       members: [],
-      attendees: [],       // array of { id, name, tier, isGuest? }
-      arrivalOrder: [],    // array of attendee ids in tapped order
-      lateEarly: {},       // { [id]: { start: 1, end: 99 } }
-      schedule: null,      // { mode, isBlueWhite, blueIds, whiteIds, rounds: [...] }
+      attendees: [],
+      arrivalOrder: [],
+      lateEarly: {},
+      schedule: null,
       archives: [],
-      settings: { courts: 2, rounds: 4, mode: 'tier', roundViewMode: 'all' },
+      settings: { courts: 2, rounds: 4, mode: 'tier' },
       memberSort: 'name',
-      roundViewMode: 'all',
+      roundViewMode: 'focus',
       inlineEditMode: false,
       scoreboardSize: 'normal',
-      scoreboardViewMode: 'all',
-      swapPick: null,      // { roundIdx, type: 'court'|'rest', courtIdx?, teamIdx?, slotIdx?, restIdx? }
+      scoreboardViewMode: 'focus',
+      swapPick: null,
       undoStack: [],
       bwBlueIds: [],
       bwWhiteIds: [],
@@ -2257,7 +2257,7 @@
     };
 
     // -------------------------------------------------------------------------
-    // Branding Logo & Dynamic PWA Manifest (SST Green Crest)
+    // Branding Fallback Logo & PWA Service Worker Registration
     // -------------------------------------------------------------------------
     function buildSstLogoDataUrl(size = 192) {
       const canvas = document.createElement('canvas');
@@ -2265,7 +2265,6 @@
       canvas.height = size;
       const ctx = canvas.getContext('2d');
 
-      // Deep green gradient circle background
       const grad = ctx.createLinearGradient(0, 0, size, size);
       grad.addColorStop(0, '#0B3B1E');
       grad.addColorStop(0.55, '#14532D');
@@ -2273,49 +2272,28 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
 
-      // Outer emblem ring
       const cx = size / 2;
       const cy = size / 2;
       ctx.beginPath();
-      ctx.arc(cx, cy, size * 0.42, 0, Math.PI * 2);
+      ctx.arc(cx, cy, size * 0.4, 0, Math.PI * 2);
       ctx.strokeStyle = '#BEF264';
-      ctx.lineWidth = size * 0.032;
+      ctx.lineWidth = size * 0.028;
       ctx.stroke();
 
-      // Subtle inner dashed ring
       ctx.beginPath();
-      ctx.setLineDash([size * 0.03, size * 0.025]);
-      ctx.arc(cx, cy, size * 0.35, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(220, 252, 231, 0.55)';
-      ctx.lineWidth = size * 0.015;
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Tennis ball icon top
-      ctx.beginPath();
-      ctx.arc(cx, size * 0.3, size * 0.085, 0, Math.PI * 2);
+      ctx.arc(cx, size * 0.305, size * 0.078, 0, Math.PI * 2);
       ctx.fillStyle = '#BEF264';
       ctx.fill();
-      ctx.beginPath();
-      ctx.arc(cx - size * 0.06, size * 0.3, size * 0.055, -0.8, 0.8);
-      ctx.strokeStyle = '#14532D';
-      ctx.lineWidth = size * 0.016;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx + size * 0.06, size * 0.3, size * 0.055, Math.PI - 0.8, Math.PI + 0.8);
-      ctx.stroke();
 
-      // Bold SST text
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = `900 ${Math.round(size * 0.25)}px Inter, sans-serif`;
+      ctx.font = `900 ${Math.round(size * 0.21)}px Inter, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('SST', cx, size * 0.57);
+      ctx.fillText('SST', cx, size * 0.535);
 
-      // Sub text
       ctx.fillStyle = '#DCFCE7';
-      ctx.font = `800 ${Math.round(size * 0.11)}px "Noto Sans KR", Inter, sans-serif`;
-      ctx.fillText('산본어머니', cx, size * 0.76);
+      ctx.font = `800 ${Math.round(size * 0.088)}px "Noto Sans KR", Inter, sans-serif`;
+      ctx.fillText('산본어머니', cx, size * 0.7);
 
       return canvas.toDataURL('image/png');
     }
@@ -2343,7 +2321,6 @@
         };
       }
 
-      // Register Service Worker for true offline PWA support
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         navigator.serviceWorker.register('./sw.js', { scope: './' })
           .then(() => navigator.serviceWorker.ready)
@@ -2418,7 +2395,6 @@
         if (Array.isArray(savedAtt)) {
           state.attendees = savedAtt;
         } else {
-          // First visit: preselect all 8 default members
           state.attendees = state.members.map(m => ({ ...m, isGuest: false }));
         }
       } catch {
@@ -2452,7 +2428,10 @@
         if (s) state.settings = { ...state.settings, ...s };
       } catch {}
 
-      state.roundViewMode = state.settings.roundViewMode || 'all';
+      // Always unify initial view mode across PC & Mobile to focus (finished rounds hide & next rises)
+      state.roundViewMode = 'focus';
+      state.scoreboardViewMode = 'focus';
+
       document.getElementById('court-count').value = String(state.settings.courts || 2);
       document.getElementById('round-count').value = String(state.settings.rounds || 4);
       const modeRadio = document.querySelector(`input[name="matchMode"][value="${state.settings.mode || 'tier'}"]`);
@@ -2569,7 +2548,6 @@
       document.getElementById('roster-total-count').textContent = state.members.length;
       document.getElementById('selected-summary-count').textContent = state.attendees.length;
 
-      // Selected chips
       const chipsEl = document.getElementById('selected-members-chips');
       if (!state.attendees.length) {
         chipsEl.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted);">아직 선택된 참석자가 없습니다.</span>`;
@@ -2582,11 +2560,9 @@
         `).join('');
       }
 
-      // Sort button styling
       document.getElementById('sort-btn-name').className = state.memberSort === 'name' ? 'btn btn-sm btn-soft-green' : 'btn btn-sm btn-outline';
       document.getElementById('sort-btn-tier').className = state.memberSort === 'tier' ? 'btn btn-sm btn-soft-green' : 'btn btn-sm btn-outline';
 
-      // Sorted roster
       const sorted = [...state.members].sort((a, b) => {
         if (state.memberSort === 'tier') {
           if (a.tier !== b.tier) return a.tier.localeCompare(b.tier);
@@ -2959,10 +2935,8 @@
       for (let r = startRoundNum; r < startRoundNum + totalRounds; r++) {
         if (lockedRoundsMap[r]) {
           const kept = JSON.parse(JSON.stringify(lockedRoundsMap[r]));
-          const playedIds = new Set();
           kept.courts.forEach(c => {
             c.team1.concat(c.team2).forEach(p => {
-              playedIds.add(p.id);
               gamesPlayed[p.id] = (gamesPlayed[p.id] || 0) + 1;
               restStreak[p.id] = 0;
             });
@@ -2990,20 +2964,16 @@
         const activeCourts = Math.min(courtsCount, Math.floor(available.length / 4));
         const slotsNeeded = activeCourts * 4;
 
-        // Rank players for playing this round (fairness + anti-consecutive rest + arrival priority)
         const noise = {};
         available.forEach(p => { noise[p.id] = Math.random(); });
 
         const ranked = [...available].sort((a, b) => {
-          // 1. Strongly prioritize players who rested in the previous round
           if ((restStreak[b.id] || 0) !== (restStreak[a.id] || 0)) {
             return (restStreak[b.id] || 0) - (restStreak[a.id] || 0);
           }
-          // 2. Fewer games played first
           if ((gamesPlayed[a.id] || 0) !== (gamesPlayed[b.id] || 0)) {
             return (gamesPlayed[a.id] || 0) - (gamesPlayed[b.id] || 0);
           }
-          // 3. Arrival order mode tiebreaker
           if (mode === 'arrival') {
             const idxA = state.arrivalOrder.indexOf(a.id);
             const idxB = state.arrivalOrder.indexOf(b.id);
@@ -3017,7 +2987,6 @@
         const selected = ranked.slice(0, slotsNeeded);
         const rest = ranked.slice(slotsNeeded).map(p => ({ id: p.id, name: p.name, tier: p.tier }));
 
-        // Group selected players into courts of 4
         let orderedPool = [];
         if (mode === 'tier') {
           const groupG = shuffleArray(selected.filter(p => p.tier === 'G'));
@@ -3036,7 +3005,6 @@
         const courts = [];
         for (let c = 0; c < activeCourts; c++) {
           const quad = orderedPool.slice(c * 4, c * 4 + 4).map(p => ({ id: p.id, name: p.name, tier: p.tier }));
-          // Choose best 2v2 split minimizing repeat partners
           const splits = [
             [[quad[0], quad[1]], [quad[2], quad[3]]],
             [[quad[0], quad[2]], [quad[1], quad[3]]],
@@ -3048,7 +3016,6 @@
             const k1 = pairKey(sp[0][0].id, sp[0][1].id);
             const k2 = pairKey(sp[1][0].id, sp[1][1].id);
             let cost = (partnerCount[k1] || 0) * 10 + (partnerCount[k2] || 0) * 10 + Math.random();
-            // Slight balance bonus if mixed G/Y quad puts one G on each side
             const t1G = sp[0].filter(x => x.tier === 'G').length;
             const t2G = sp[1].filter(x => x.tier === 'G').length;
             cost += Math.abs(t1G - t2G) * 2;
@@ -3130,6 +3097,8 @@
         whiteIds: [],
         rounds
       };
+      state.roundViewMode = 'focus';
+      state.scoreboardViewMode = 'focus';
       state.swapPick = null;
       saveState();
       renderAll();
@@ -3179,7 +3148,13 @@
         startRoundNum,
         initialStats: { gamesPlayed, restStreak, partnerCount }
       });
-      more.forEach(r => { r.status = 'wait'; });
+
+      const allPreviouslyDone = existing.every(r => r.status === 'done');
+      more.forEach((r, idx) => {
+        if (allPreviouslyDone && idx === 0) r.status = 'active';
+        else if (allPreviouslyDone && idx === 1) r.status = 'next';
+        else r.status = 'wait';
+      });
       state.schedule.rounds = [...existing, ...more];
       saveState();
       renderAll();
@@ -3189,6 +3164,21 @@
     // -------------------------------------------------------------------------
     // Schedule Rendering & Interaction
     // -------------------------------------------------------------------------
+    function getVisibleRoundIndices(rounds, viewMode) {
+      if (viewMode === 'all') {
+        return rounds.map((_, i) => i);
+      }
+      // Focus mode (unified for PC & Mobile): hide all 'done' rounds, show active + next (up to 2)
+      const remaining = rounds.map((_, i) => i).filter(i => rounds[i].status !== 'done');
+      if (!remaining.length) return [];
+      const activeIdx = remaining.find(i => rounds[i].status === 'active');
+      if (activeIdx !== undefined) {
+        const pos = remaining.indexOf(activeIdx);
+        return remaining.slice(pos, pos + 2);
+      }
+      return remaining.slice(0, 2);
+    }
+
     function renderScheduleSection() {
       const resEl = document.getElementById('result-section');
       const bottomBar = document.getElementById('bottom-share-bar');
@@ -3210,7 +3200,6 @@
         ? '🚩 SST / 산본어머니 청·백팀 대항전 대진표'
         : 'SST / 산본어머니 오늘의 대진표';
 
-      // Blue-White scoreboard summary
       const bwBar = document.getElementById('blue-white-scorebar');
       if (state.schedule.isBlueWhite) {
         let bW = 0, wW = 0, bG = 0, wG = 0;
@@ -3231,7 +3220,6 @@
         bwBar.classList.remove('visible');
       }
 
-      // Per-player game count summary
       const counts = {};
       state.attendees.forEach(a => { counts[a.name] = 0; });
       rounds.forEach(r => r.courts.forEach(c => {
@@ -3245,12 +3233,10 @@
         .map(([name, cnt]) => `<span class="stat-chip">${escapeHtml(name)} <strong>${cnt}게임</strong></span>`)
         .join('');
 
-      // View bar buttons
       document.getElementById('btn-focus-2r').classList.toggle('active-mode', state.roundViewMode === 'focus');
       document.getElementById('btn-show-all').classList.toggle('active-mode', state.roundViewMode === 'all');
       document.getElementById('btn-inline-edit').classList.toggle('active-mode', state.inlineEditMode);
 
-      // Swap hint
       const hintText = document.getElementById('swap-hint-text');
       const cancelBtn = document.getElementById('cancel-swap-btn');
       if (state.inlineEditMode) {
@@ -3264,68 +3250,73 @@
         cancelBtn.style.display = 'none';
       }
 
-      // Determine visible rounds for focus mode
-      let visibleIndices = rounds.map((_, i) => i);
-      if (state.roundViewMode === 'focus' && rounds.length > 2) {
-        let activeIdx = rounds.findIndex(r => r.status === 'active');
-        if (activeIdx < 0) activeIdx = rounds.findIndex(r => r.status !== 'done');
-        if (activeIdx < 0) activeIdx = Math.max(0, rounds.length - 2);
-        visibleIndices = [activeIdx];
-        if (activeIdx + 1 < rounds.length) visibleIndices.push(activeIdx + 1);
-      }
-
+      const visibleIndices = getVisibleRoundIndices(rounds, state.roundViewMode);
       const container = document.getElementById('rounds-container');
-      container.innerHTML = visibleIndices.map(rIdx => {
-        const r = rounds[rIdx];
-        const statusMeta = getRoundStatusMeta(r.status);
-        const isBW = state.schedule.isBlueWhite;
 
-        const courtsHtml = r.courts.map((c, cIdx) => {
-          const hasScore = c.score1 != null && c.score2 != null;
-          const scoreLabel = hasScore ? `${c.score1} : ${c.score2}` : '+ 점수입력';
-          return `
-            <div class="court-card">
-              <div class="court-top">
-                <span class="court-name">${c.courtNumber}코트</span>
-                <button class="score-pill btn-press ${hasScore ? 'has-score' : ''}" onclick="openScoreModal(${rIdx}, ${cIdx})">${scoreLabel}</button>
+      if (!visibleIndices.length) {
+        container.innerHTML = `
+          <div class="all-done-card">
+            <div class="all-done-title">🎉 오늘의 모든 라운드(${rounds.length}R)가 종료되었습니다!</div>
+            <div class="all-done-sub">종료된 라운드를 다시 확인하거나 점수를 입력하려면 전체 보기를 눌러주세요.</div>
+            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-press" onclick="setRoundViewMode('all')">📋 종료된 전체 라운드 보기</button>
+              <button class="btn btn-soft-green btn-press" onclick="appendMoreRounds(4)">➕ 다음 4R 추가</button>
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = visibleIndices.map(rIdx => {
+          const r = rounds[rIdx];
+          const statusMeta = getRoundStatusMeta(r.status);
+          const isBW = state.schedule.isBlueWhite;
+
+          const courtsHtml = r.courts.map((c, cIdx) => {
+            const hasScore = c.score1 != null && c.score2 != null;
+            const scoreLabel = hasScore ? `${c.score1} : ${c.score2}` : '+ 점수입력';
+            return `
+              <div class="court-card">
+                <div class="court-top">
+                  <span class="court-name">${c.courtNumber}코트</span>
+                  <button class="score-pill btn-press ${hasScore ? 'has-score' : ''}" onclick="openScoreModal(${rIdx}, ${cIdx})">${scoreLabel}</button>
+                </div>
+                <div class="match-row">
+                  <div class="team-box ${isBW ? 'team-blue' : ''}">
+                    ${c.team1.map((p, sIdx) => renderSlotButton(rIdx, cIdx, 0, sIdx, p)).join('')}
+                  </div>
+                  <div class="vs-badge">VS</div>
+                  <div class="team-box ${isBW ? 'team-white' : ''}">
+                    ${c.team2.map((p, sIdx) => renderSlotButton(rIdx, cIdx, 1, sIdx, p)).join('')}
+                  </div>
+                </div>
               </div>
-              <div class="match-row">
-                <div class="team-box ${isBW ? 'team-blue' : ''}">
-                  ${c.team1.map((p, sIdx) => renderSlotButton(rIdx, cIdx, 0, sIdx, p)).join('')}
+            `;
+          }).join('');
+
+          const restHtml = r.rest.length
+            ? r.rest.map((p, restIdx) => {
+                const selected = isSwapSelected({ roundIdx: rIdx, type: 'rest', restIdx });
+                return `<button class="rest-chip btn-press ${selected ? 'swap-selected' : ''}" onclick="onPlayerSlotClick(${rIdx}, 'rest', -1, -1, ${restIdx})">${escapeHtml(p.name)} (${p.tier})</button>`;
+              }).join('')
+            : `<span style="color:var(--text-muted);">전원 출전</span>`;
+
+          return `
+            <div id="round-card-${rIdx}" class="round-card status-${r.status}">
+              <div class="round-header">
+                <div class="round-title-group">
+                  <span class="round-title">제 ${r.roundNumber} 라운드</span>
+                  <button class="round-status-btn btn-press ${statusMeta.cls}" onclick="cycleRoundStatus(${rIdx})">${statusMeta.label}</button>
                 </div>
-                <div class="vs-badge">VS</div>
-                <div class="team-box ${isBW ? 'team-white' : ''}">
-                  ${c.team2.map((p, sIdx) => renderSlotButton(rIdx, cIdx, 1, sIdx, p)).join('')}
-                </div>
+                <button class="lock-btn btn-press ${r.locked ? 'locked' : ''}" onclick="toggleRoundLock(${rIdx})">${r.locked ? '🔒 유지됨' : '🔓 잠금'}</button>
+              </div>
+              <div class="courts-grid">${courtsHtml || '<div style="padding:12px; color:var(--text-muted); font-size:0.84rem;">배정 가능한 인원이 4명 미만입니다.</div>'}</div>
+              <div class="rest-bar">
+                <span style="font-weight:800;">☕ 휴식:</span>
+                ${restHtml}
               </div>
             </div>
           `;
         }).join('');
-
-        const restHtml = r.rest.length
-          ? r.rest.map((p, restIdx) => {
-              const selected = isSwapSelected({ roundIdx: rIdx, type: 'rest', restIdx });
-              return `<button class="rest-chip btn-press ${selected ? 'swap-selected' : ''}" onclick="onPlayerSlotClick(${rIdx}, 'rest', -1, -1, ${restIdx})">${escapeHtml(p.name)} (${p.tier})</button>`;
-            }).join('')
-          : `<span style="color:var(--text-muted);">전원 출전</span>`;
-
-        return `
-          <div id="round-card-${rIdx}" class="round-card status-${r.status}">
-            <div class="round-header">
-              <div class="round-title-group">
-                <span class="round-title">제 ${r.roundNumber} 라운드</span>
-                <button class="round-status-btn btn-press ${statusMeta.cls}" onclick="cycleRoundStatus(${rIdx})">${statusMeta.label}</button>
-              </div>
-              <button class="lock-btn btn-press ${r.locked ? 'locked' : ''}" onclick="toggleRoundLock(${rIdx})">${r.locked ? '🔒 유지됨' : '🔓 잠금'}</button>
-            </div>
-            <div class="courts-grid">${courtsHtml || '<div style="padding:12px; color:var(--text-muted); font-size:0.84rem;">배정 가능한 인원이 4명 미만입니다.</div>'}</div>
-            <div class="rest-bar">
-              <span style="font-weight:800;">☕ 휴식:</span>
-              ${restHtml}
-            </div>
-          </div>
-        `;
-      }).join('');
+      }
 
       if (document.getElementById('scoreboard-overlay').classList.contains('open')) {
         renderScoreboardOverlay();
@@ -3359,7 +3350,6 @@
     function scrollToRoundCard(rIdx) {
       if (rIdx == null || rIdx < 0) return;
       requestAnimationFrame(() => {
-        // Scroll inside fullscreen scoreboard if open
         const sbOverlay = document.getElementById('scoreboard-overlay');
         if (sbOverlay && sbOverlay.classList.contains('open')) {
           const sbCard = document.getElementById(`sb-round-card-${rIdx}`);
@@ -3370,7 +3360,6 @@
           }
           return;
         }
-        // Unified smooth scroll for both PC and Mobile below sticky header
         const card = document.getElementById(`round-card-${rIdx}`);
         if (!card) return;
         const header = document.querySelector('.app-header');
@@ -3399,7 +3388,7 @@
           scrollTargetIdx = nextIdx;
           showToast(`✅ 제 ${cur.roundNumber} 라운드 종료 · 제 ${rounds[nextIdx].roundNumber} 라운드 시작!`);
         } else {
-          showToast(`✅ 제 ${cur.roundNumber} 라운드가 종료되었습니다.`);
+          showToast(`🎉 제 ${cur.roundNumber} 라운드 종료 · 모든 라운드가 완료되었습니다!`);
         }
       } else if (cur.status === 'done') {
         cur.status = 'wait';
@@ -3430,8 +3419,6 @@
 
     function setRoundViewMode(mode) {
       state.roundViewMode = mode;
-      state.settings.roundViewMode = mode;
-      saveState();
       renderScheduleSection();
     }
 
@@ -3713,65 +3700,70 @@
       document.getElementById('sb-mode-toggle').textContent = state.scoreboardViewMode === 'focus' ? '📋 전체보기' : '⚡ 2R 집중보기';
       document.getElementById('sb-edit-toggle').classList.toggle('active', state.inlineEditMode);
 
-      let activeIdx = rounds.findIndex(r => r.status === 'active');
-      if (activeIdx < 0) activeIdx = rounds.findIndex(r => r.status !== 'done');
-      if (activeIdx < 0) activeIdx = 0;
-
-      let indices = rounds.map((_, i) => i);
-      if (state.scoreboardViewMode === 'focus' && rounds.length > 2) {
-        indices = [activeIdx];
-        if (activeIdx + 1 < rounds.length) indices.push(activeIdx + 1);
-      }
-
+      const indices = getVisibleRoundIndices(rounds, state.scoreboardViewMode);
       const body = document.getElementById('sb-body');
-      body.innerHTML = indices.map(rIdx => {
-        const r = rounds[rIdx];
-        const statusLabel = r.status === 'active'
-          ? '🟢 진행중 (터치시 종료)'
-          : r.status === 'next' ? '⏳ 다음 차례 (터치시 시작)'
-          : r.status === 'done' ? '✅ 종료됨' : '▶ 대기 (터치시 시작)';
-        return `
-          <div id="sb-round-card-${rIdx}" class="sb-round ${r.status === 'active' ? 'active' : (r.status === 'done' ? 'done' : '')}">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div style="font-size:1.12em; font-weight:900; color:${r.status === 'done' ? '#94A3B8' : '#BEF264'}; ${r.status === 'done' ? 'text-decoration:line-through;' : ''}">제 ${r.roundNumber} 라운드</div>
-              <button class="sb-btn ${r.status === 'active' ? 'active' : ''}" onclick="cycleRoundStatus(${rIdx})">${statusLabel}</button>
-            </div>
-            <div class="sb-courts">
-              ${r.courts.map((c, cIdx) => `
-                <div class="sb-court">
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <span style="font-weight:900; color:#86EFAC;">${c.courtNumber}코트</span>
-                    <button class="sb-btn" onclick="openScoreModal(${rIdx}, ${cIdx})">${c.score1 != null ? `${c.score1} : ${c.score2}` : '+ 점수'}</button>
-                  </div>
-                  <div class="match-row">
-                    <div class="team-box">
-                      ${c.team1.map((p, sIdx) => {
-                        const sel = isSwapSelected({ roundIdx: rIdx, type: 'court', courtIdx: cIdx, teamIdx: 0, slotIdx: sIdx });
-                        return `<button class="sb-slot ${sel ? 'swap-selected' : ''}" onclick="onPlayerSlotClick(${rIdx}, 'court', ${cIdx}, 0, ${sIdx})">${escapeHtml(p.name)}</button>`;
-                      }).join('')}
-                    </div>
-                    <div style="font-weight:900; color:#BEF264;">VS</div>
-                    <div class="team-box">
-                      ${c.team2.map((p, sIdx) => {
-                        const sel = isSwapSelected({ roundIdx: rIdx, type: 'court', courtIdx: cIdx, teamIdx: 1, slotIdx: sIdx });
-                        return `<button class="sb-slot ${sel ? 'swap-selected' : ''}" onclick="onPlayerSlotClick(${rIdx}, 'court', ${cIdx}, 1, ${sIdx})">${escapeHtml(p.name)}</button>`;
-                      }).join('')}
-                    </div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
+
+      if (!indices.length) {
+        body.innerHTML = `
+          <div style="text-align:center; padding:40px 16px;">
+            <div style="font-size:1.3em; font-weight:900; color:#BEF264; margin-bottom:10px;">🎉 오늘의 모든 라운드가 종료되었습니다!</div>
+            <button class="sb-btn active" onclick="toggleScoreboardViewMode()">📋 종료된 전체 라운드 보기</button>
           </div>
         `;
-      }).join('');
+      } else {
+        body.innerHTML = indices.map(rIdx => {
+          const r = rounds[rIdx];
+          const statusLabel = r.status === 'active'
+            ? '🟢 진행중 (터치시 종료)'
+            : r.status === 'next' ? '⏳ 다음 차례 (터치시 시작)'
+            : r.status === 'done' ? '✅ 종료됨 (다시 열기)' : '▶ 대기 (터치시 시작)';
+          return `
+            <div id="sb-round-card-${rIdx}" class="sb-round ${r.status === 'active' ? 'active' : (r.status === 'done' ? 'done' : '')}">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="font-size:1.12em; font-weight:900; color:${r.status === 'done' ? '#94A3B8' : '#BEF264'}; ${r.status === 'done' ? 'text-decoration:line-through;' : ''}">제 ${r.roundNumber} 라운드</div>
+                <button class="sb-btn ${r.status === 'active' ? 'active' : ''}" onclick="cycleRoundStatus(${rIdx})">${statusLabel}</button>
+              </div>
+              <div class="sb-courts">
+                ${r.courts.map((c, cIdx) => `
+                  <div class="sb-court">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                      <span style="font-weight:900; color:#86EFAC;">${c.courtNumber}코트</span>
+                      <button class="sb-btn" onclick="openScoreModal(${rIdx}, ${cIdx})">${c.score1 != null ? `${c.score1} : ${c.score2}` : '+ 점수'}</button>
+                    </div>
+                    <div class="match-row">
+                      <div class="team-box">
+                        ${c.team1.map((p, sIdx) => {
+                          const sel = isSwapSelected({ roundIdx: rIdx, type: 'court', courtIdx: cIdx, teamIdx: 0, slotIdx: sIdx });
+                          return `<button class="sb-slot ${sel ? 'swap-selected' : ''}" onclick="onPlayerSlotClick(${rIdx}, 'court', ${cIdx}, 0, ${sIdx})">${escapeHtml(p.name)}</button>`;
+                        }).join('')}
+                      </div>
+                      <div style="font-weight:900; color:#BEF264;">VS</div>
+                      <div class="team-box">
+                        ${c.team2.map((p, sIdx) => {
+                          const sel = isSwapSelected({ roundIdx: rIdx, type: 'court', courtIdx: cIdx, teamIdx: 1, slotIdx: sIdx });
+                          return `<button class="sb-slot ${sel ? 'swap-selected' : ''}" onclick="onPlayerSlotClick(${rIdx}, 'court', ${cIdx}, 1, ${sIdx})">${escapeHtml(p.name)}</button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
 
-      const activeRound = rounds[activeIdx];
+      let activeIdx = rounds.findIndex(r => r.status === 'active');
+      if (activeIdx < 0) activeIdx = rounds.findIndex(r => r.status !== 'done');
       const footer = document.getElementById('sb-footer');
-      if (activeRound) {
+      if (activeIdx >= 0 && rounds[activeIdx]) {
+        const activeRound = rounds[activeIdx];
         const restPills = activeRound.rest.length
           ? activeRound.rest.map((p, restIdx) => `<button class="sb-rest-pill" onclick="onPlayerSlotClick(${activeIdx}, 'rest', -1, -1, ${restIdx})">${escapeHtml(p.name)}</button>`).join('')
           : `<span style="opacity:0.75;">전원 출전 중</span>`;
         footer.innerHTML = `<span>☕ 현재 제 ${activeRound.roundNumber} 라운드 휴식 대기:</span> ${restPills}`;
+      } else {
+        footer.innerHTML = `<span>🎉 오늘 예정된 모든 경기가 종료되었습니다.</span>`;
       }
     }
 
@@ -4106,6 +4098,8 @@
         whiteIds: [...state.bwWhiteIds],
         rounds
       };
+      state.roundViewMode = 'focus';
+      state.scoreboardViewMode = 'focus';
       saveState();
       renderAll();
       closeModal('tournament-modal');
@@ -4143,7 +4137,6 @@
       const padding = 28;
       const cardGap = 18;
 
-      // Estimate dynamic height
       let totalH = headerH + padding * 2 + 48;
       rounds.forEach(r => {
         const rows = Math.ceil(Math.max(1, r.courts.length) / 2);
@@ -4155,11 +4148,9 @@
       canvas.height = totalH;
       const ctx = canvas.getContext('2d');
 
-      // Background
       ctx.fillStyle = '#F3F6F4';
       ctx.fillRect(0, 0, width, totalH);
 
-      // SST Green Header Banner
       const grad = ctx.createLinearGradient(0, 0, width, headerH);
       grad.addColorStop(0, '#0B3B1E');
       grad.addColorStop(0.6, '#14532D');
@@ -4167,11 +4158,9 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, headerH);
 
-      // Accent lime strip
       ctx.fillStyle = '#BEF264';
       ctx.fillRect(0, headerH - 6, width, 6);
 
-      // Header text
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '900 34px "Noto Sans KR", Inter, sans-serif';
       ctx.fillText(state.schedule.isBlueWhite ? 'SST / 산본어머니 · 청백전 대진표' : 'SST / 산본어머니 · 오늘의 대진표', 36, 58);
@@ -4187,21 +4176,18 @@
         const rows = Math.ceil(Math.max(1, r.courts.length) / 2);
         const cardH = 50 + rows * 76 + 38;
 
-        // Round card container
         ctx.fillStyle = '#FFFFFF';
         roundRect(ctx, padding, y, innerW, cardH, 16, true, false);
         ctx.strokeStyle = '#BBF7D0';
         ctx.lineWidth = 2;
         roundRect(ctx, padding, y, innerW, cardH, 16, false, true);
 
-        // Round header strip
         ctx.fillStyle = '#F0FDF4';
         roundRect(ctx, padding + 1, y + 1, innerW - 2, 44, 15, true, false);
         ctx.fillStyle = '#14532D';
         ctx.font = '900 22px "Noto Sans KR", sans-serif';
         ctx.fillText(`제 ${r.roundNumber} 라운드`, padding + 18, y + 30);
 
-        // Courts 2-col grid
         const colW = (innerW - 36) / 2;
         r.courts.forEach((c, idx) => {
           const col = idx % 2;
@@ -4226,7 +4212,6 @@
           ctx.fillText(matchLine, cx + 14, cy + 52);
         });
 
-        // Rest line
         const restY = y + 54 + rows * 76 + 22;
         ctx.fillStyle = '#4B5563';
         ctx.font = '700 16px "Noto Sans KR", sans-serif';
@@ -4236,7 +4221,6 @@
         y += cardH + cardGap;
       });
 
-      // Footer
       ctx.fillStyle = '#6B7280';
       ctx.font = '700 15px "Noto Sans KR", sans-serif';
       ctx.fillText('Generated by SST / 산본어머니 경기이사 대진표', padding, totalH - 18);
